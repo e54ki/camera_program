@@ -1,46 +1,45 @@
 @echo off
 setlocal EnableExtensions
 cd /d "%~dp0"
-rem UTF-8 + chcp 65001. BOM 付きだと @echo off が効かず全行が表示されるので BOM なし。
-chcp 65001 >nul
+rem ASCII-only messages. Japanese in .bat breaks under cmd encoding.
 
 set "LOG=%~dp0start_log.txt"
 echo ==== start %DATE% %TIME% ==== > "%LOG%"
 
 echo ========================================
-echo  USBカメラ撮影 - 起動
+echo  USB Camera App
 echo ========================================
 
 if not exist ".venv\Scripts\python.exe" (
-  echo [bat] 初回セットアップがまだです。
-  echo        先に setup.bat を実行してください。
+  echo [bat] Setup not done yet.
+  echo       Run setup.bat first.
   echo [bat] missing venv>> "%LOG%"
   goto :fail
 )
 
 set "PYTHON_EXE=.venv\Scripts\python.exe"
 
-echo [bat] 更新を確認しています...
+echo [bat] Checking for updates...
 "%PYTHON_EXE%" apply_update.py >> "%LOG%" 2>&1
 if errorlevel 1 (
-  echo [bat] 更新スクリプトがエラーで終わりましたが、アプリ起動は続けます。
+  echo [bat] Update check failed. Continuing to launch.
 )
 
-echo [bat] パッケージを確認しています...
+echo [bat] Checking packages...
 "%PYTHON_EXE%" -m pip install -r requirements.txt >> "%LOG%" 2>&1
 if errorlevel 1 (
-  echo [bat] パッケージの確認に失敗しました。ネット接続を確認してください。
+  echo [bat] Package check failed. Check network.
   goto :fail
 )
 
-echo [bat] アプリを起動します...
+echo [bat] Starting app...
 "%PYTHON_EXE%" main.py
 set "APP_EXIT=%ERRORLEVEL%"
 echo [bat] app exit %APP_EXIT%>> "%LOG%"
 
 if not "%APP_EXIT%"=="0" (
-  echo [bat] アプリがコード %APP_EXIT% で終了しました。
-  echo [bat] ログ: %LOG%
+  echo [bat] App exited with code %APP_EXIT%.
+  echo [bat] Log: %LOG%
   goto :fail
 )
 
@@ -49,7 +48,7 @@ exit /b 0
 
 :fail
 echo.
-echo [bat] 失敗または異常終了です。ログ:
+echo [bat] Failed or abnormal exit. Log:
 echo       %LOG%
 echo.
 pause
