@@ -902,6 +902,7 @@ class ShootWindow(QMainWindow):
                 Callable は「呼び出し可能なもの＝関数」。省略可。
         """
         super().__init__()
+        # ウィンドウタイトル。更新取り込みの確認でも見分けやすい文言にする。
         self.setWindowTitle("USBカメラ 撮影")
         self.resize(1280, 720)
 
@@ -1754,7 +1755,8 @@ def main() -> None:
     window = ShootWindow(left_camera, right_camera)
     # 仮カメラ中だと分かるよう、タイトルに印を足す。
     if USE_MOCK_CAMERAS:
-        window.setWindowTitle("USBカメラ 撮影（モック）")
+        # 更新確認用に、モック時のタイトルへ日付印を付けて見分けやすくする。
+        window.setWindowTitle("USBカメラ 撮影（モック・更新確認 03/26）")
     window.show()
 
     # bat 経由で更新していたら、起動直後に内容をポップアップ表示する。
