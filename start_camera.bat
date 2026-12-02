@@ -1,45 +1,46 @@
-@echo off
+ï»¿@echo off
 setlocal EnableExtensions
 cd /d "%~dp0"
-chcp 932 >nul
+rem UTF-8: chcp 65001. Keep this file UTF-8 with BOM.
+chcp 65001 >nul
 
 set "LOG=%~dp0start_log.txt"
 echo ==== start %DATE% %TIME% ==== > "%LOG%"
 
 echo ========================================
-echo  USBƒJƒƒ‰ŽB‰e - ‹N“®
+echo  USBã‚«ãƒ¡ãƒ©æ’®å½± - èµ·å‹•
 echo ========================================
 
 if not exist ".venv\Scripts\python.exe" (
-  echo [bat] ‰‰ñƒZƒbƒgƒAƒbƒv‚ª‚Ü‚¾‚Å‚·B
-  echo        æ‚É setup.bat ‚ðŽÀs‚µ‚Ä‚­‚¾‚³‚¢B
+  echo [bat] åˆå›žã‚»ãƒƒãƒˆã‚¢ãƒƒãƒ—ãŒã¾ã ã§ã™ã€‚
+  echo        å…ˆã« setup.bat ã‚’å®Ÿè¡Œã—ã¦ãã ã•ã„ã€‚
   echo [bat] missing venv>> "%LOG%"
   goto :fail
 )
 
 set "PYTHON_EXE=.venv\Scripts\python.exe"
 
-echo [bat] XV‚ðŠm”F‚µ‚Ä‚¢‚Ü‚·...
+echo [bat] æ›´æ–°ã‚’ç¢ºèªã—ã¦ã„ã¾ã™...
 "%PYTHON_EXE%" apply_update.py >> "%LOG%" 2>&1
 if errorlevel 1 (
-  echo [bat] XVƒXƒNƒŠƒvƒg‚ªƒGƒ‰[‚ÅI‚í‚è‚Ü‚µ‚½‚ªAƒAƒvƒŠ‹N“®‚Í‘±‚¯‚Ü‚·B
+  echo [bat] æ›´æ–°ã‚¹ã‚¯ãƒªãƒ—ãƒˆãŒã‚¨ãƒ©ãƒ¼ã§çµ‚ã‚ã‚Šã¾ã—ãŸãŒã€ã‚¢ãƒ—ãƒªèµ·å‹•ã¯ç¶šã‘ã¾ã™ã€‚
 )
 
-echo [bat] ƒpƒbƒP[ƒW‚ðŠm”F‚µ‚Ä‚¢‚Ü‚·...
+echo [bat] ãƒ‘ãƒƒã‚±ãƒ¼ã‚¸ã‚’ç¢ºèªã—ã¦ã„ã¾ã™...
 "%PYTHON_EXE%" -m pip install -r requirements.txt >> "%LOG%" 2>&1
 if errorlevel 1 (
-  echo [bat] ƒpƒbƒP[ƒW‚ÌŠm”F‚ÉŽ¸”s‚µ‚Ü‚µ‚½BƒlƒbƒgÚ‘±‚ðŠm”F‚µ‚Ä‚­‚¾‚³‚¢B
+  echo [bat] ãƒ‘ãƒƒã‚±ãƒ¼ã‚¸ã®ç¢ºèªã«å¤±æ•—ã—ã¾ã—ãŸã€‚ãƒãƒƒãƒˆæŽ¥ç¶šã‚’ç¢ºèªã—ã¦ãã ã•ã„ã€‚
   goto :fail
 )
 
-echo [bat] ƒAƒvƒŠ‚ð‹N“®‚µ‚Ü‚·...
+echo [bat] ã‚¢ãƒ—ãƒªã‚’èµ·å‹•ã—ã¾ã™...
 "%PYTHON_EXE%" main.py
 set "APP_EXIT=%ERRORLEVEL%"
 echo [bat] app exit %APP_EXIT%>> "%LOG%"
 
 if not "%APP_EXIT%"=="0" (
-  echo [bat] ƒAƒvƒŠ‚ªƒR[ƒh %APP_EXIT% ‚ÅI—¹‚µ‚Ü‚µ‚½B
-  echo [bat] ƒƒO: %LOG%
+  echo [bat] ã‚¢ãƒ—ãƒªãŒã‚³ãƒ¼ãƒ‰ %APP_EXIT% ã§çµ‚äº†ã—ã¾ã—ãŸã€‚
+  echo [bat] ãƒ­ã‚°: %LOG%
   goto :fail
 )
 
@@ -48,7 +49,7 @@ exit /b 0
 
 :fail
 echo.
-echo [bat] Ž¸”s‚Ü‚½‚ÍˆÙíI—¹‚Å‚·BƒƒO:
+echo [bat] å¤±æ•—ã¾ãŸã¯ç•°å¸¸çµ‚äº†ã§ã™ã€‚ãƒ­ã‚°:
 echo       %LOG%
 echo.
 pause

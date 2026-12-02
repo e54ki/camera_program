@@ -245,16 +245,16 @@ def configure_windows_console() -> None:
     関数名の configure は「設定する」、console は「黒い窓＝コンソール」。
 
     Note:
-        bat は CP932（日本語 Windows の定番）で動かす想定。
-        Python の print が UTF-8 のままだと、日本語が文字化けする。
+        start_camera.bat は chcp 65001（UTF-8）で起動する想定。
+        Python の print も UTF-8 にそろえる。
     """
     if sys.platform != "win32":
         return
     try:
         # reconfigure … テキスト入出力のメソッド。文字コードを差し替える。
-        # cp932 … 日本語 Windows の cmd がよく使う文字コード（Shift_JIS 系）。
-        sys.stdout.reconfigure(encoding="cp932", errors="replace")
-        sys.stderr.reconfigure(encoding="cp932", errors="replace")
+        # utf-8 … bat 側の chcp 65001 と同じ文字コード。
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+        sys.stderr.reconfigure(encoding="utf-8", errors="replace")
     except (AttributeError, OSError, ValueError):
         # 古い Python や接続先によっては失敗するので、そのときは黙って続行する。
         pass
