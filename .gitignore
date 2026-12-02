@@ -3,6 +3,7 @@ __pycache__/
 *.pyc
 .update_notes.json
 captures/
+launcher/start_log.txt
 
 # 初回用ブートストラップ。手渡し専用で、リポジトリには載せない。
 setup.bat

@@ -3,7 +3,8 @@ setlocal EnableExtensions
 cd /d "%~dp0"
 chcp 932 >nul
 
-set "LOG=%~dp0start_log.txt"
+rem 起動ログは launcher/ に置く（更新まわりと同じ場所）。
+set "LOG=%~dp0launcher\start_log.txt"
 echo ==== start %DATE% %TIME% ==== > "%LOG%"
 
 echo ========================================

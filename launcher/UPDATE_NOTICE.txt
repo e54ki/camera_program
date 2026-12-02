@@ -1,4 +1,3 @@
-・起動・更新用の Python を launcher フォルダにまとめました
-・start_camera.bat はこれまでどおりルートにあります（ダブルクリック用）
-・更新を取り込んだあとは、新しい起動ファイルでやり直します
-・アプリ起動後、黒いコマンド窓は自動で閉じます
+・起動ログ（start_log.txt）を launcher フォルダに移しました
+・start_camera.bat はこれまでどおりルートです
+・更新用 Python も launcher にまとまっています
