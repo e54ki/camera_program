@@ -21,9 +21,26 @@ set "PYTHON_EXE=.venv\Scripts\python.exe"
 set "PYTHONW_EXE=.venv\Scripts\pythonw.exe"
 if not exist "%PYTHONW_EXE%" set "PYTHONW_EXE=%PYTHON_EXE%"
 
+rem %~1 … 第1引数。after_update のときは「更新後のやり直し」なので再再起動しない。
+rem 【慣習ではない】after_update はこのプロジェクト独自の合図。
+set "AFTER_UPDATE=0"
+if /I "%~1"=="after_update" set "AFTER_UPDATE=1"
+
 echo [bat] 更新を確認しています...
 "%PYTHON_EXE%" apply_update.py >> "%LOG%" 2>&1
-if errorlevel 1 (
+rem UPDATE_RC … update return code。apply_update.py の終了コードをすぐ保存する。
+set "UPDATE_RC=%ERRORLEVEL%"
+
+rem 2 … 更新取り込み成功。古い bat の続きは読まず、新しい start_camera.bat でやり直す。
+if "%UPDATE_RC%"=="2" if "%AFTER_UPDATE%"=="0" (
+  echo [bat] 更新を取り込んだので、新しい起動ファイルでやり直します...
+  echo [bat] restarting after update>> "%LOG%"
+  rem call なしで自分を呼ぶと、制御が新しい bat に移り、ここには戻らない。
+  "%~f0" after_update
+  exit /b %ERRORLEVEL%
+)
+
+if not "%UPDATE_RC%"=="0" if not "%UPDATE_RC%"=="2" (
   echo [bat] 更新チェックに失敗しましたが起動は続けます。
 )
 

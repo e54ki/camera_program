@@ -155,7 +155,10 @@ def apply_github_update() -> int:
     関数名の apply は「反映する」。
 
     Returns:
-        int: 終了コード。アプリ起動は止めない方針なので、基本は 0。
+        int: 終了コード。
+            0 … 更新なし／スキップ／失敗（アプリ起動は続ける想定）。
+            2 … 更新を取り込めた。start_camera.bat は新しい版でやり直す合図。
+            【慣習ではない】2 はこのプロジェクト独自の合図（一般的な成功=0 とは別用途）。
     """
     # project_dir … このスクリプトがある camera_program。
     project_dir = Path(__file__).resolve().parent
@@ -206,7 +209,8 @@ def apply_github_update() -> int:
     notes_path = save_update_notes(notice_body)
     print("[update] 更新を反映しました。")
     print(f"[update] メモ: {notes_path}")
-    return 0
+    # 2 … bat 側への「自分をやり直して」合図。起動失敗ではない。
+    return 2
 
 
 def configure_windows_console() -> None:
@@ -233,9 +237,10 @@ def configure_windows_console() -> None:
 def main() -> None:
     """
     スクリプトの入口。更新処理を走らせて終了コードを返す。
+    0=続行、2=更新済みなので bat にやり直しを伝える。
     """
     configure_windows_console()
-    # exit_code … apply_github_update の戻り値。
+    # exit_code … apply_github_update の戻り値（0 または 2）。
     exit_code = apply_github_update()
     # sys.exit … プロセスをそのコードで終了する。
     sys.exit(exit_code)
