@@ -1,7 +1,7 @@
-﻿@echo off
+@echo off
 setlocal EnableExtensions
 cd /d "%~dp0"
-rem UTF-8: chcp 65001. Keep this file UTF-8 with BOM.
+rem UTF-8 + chcp 65001. BOM 付きだと @echo off が効かず全行が表示されるので BOM なし。
 chcp 65001 >nul
 
 set "LOG=%~dp0start_log.txt"
