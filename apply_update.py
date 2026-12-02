@@ -26,7 +26,7 @@ import subprocess  # 外部コマンド（git）を実行するための標準�
 import sys  # 終了コードを返すための標準ライブラリ
 from pathlib import Path  # パス操作用の標準ライブラリ
 
-from utils.constants import UPDATE_MESSAGE_LIMIT  # 更新メモに載せる件名の上限
+from utils.constants import UPDATE_NOTICE_FILE_NAME  # ユーザー向け更新説明のファイル名
 from utils.update_info import save_update_notes  # 更新内容を JSON に残す
 
 
@@ -102,51 +102,27 @@ def get_upstream_ref(repo_dir: Path) -> str | None:
     return upstream_ref or None
 
 
-def get_short_commit(repo_dir: Path, revision: str) -> str:
+def read_update_notice(project_dir: Path) -> str:
     """
-    コミットの短いハッシュを返す。
-    関数名の get は「取得する」、short commit は「短いコミットID」。
+    ユーザー向け更新説明（UPDATE_NOTICE.txt）を読む。
+    関数名の read は「読む」、update notice は「更新のお知らせ」。
 
     Args:
-        repo_dir (Path): リポジトリルート。
-        revision (str): "HEAD" や "origin/main" など。rev = revision。
+        project_dir (Path): アプリ直下。notice ファイルがある場所。
 
     Returns:
-        str: 7文字前後の短いハッシュ。失敗時は revision をそのまま返す。
+        str: 説明文。ファイルが無い／空なら、短い定型文を返す。
     """
-    result = run_git(["rev-parse", "--short", revision], repo_dir)
-    if result.returncode != 0:
-        return revision
-    return (result.stdout or "").strip() or revision
+    # notice_path … 説明文ファイルのパス。
+    notice_path = project_dir / UPDATE_NOTICE_FILE_NAME
+    if not notice_path.exists():
+        return "アプリを最新の内容に更新しました。"
 
-
-def list_incoming_messages(repo_dir: Path, upstream_ref: str) -> list[str]:
-    """
-    まだ取り込んでいないコミットの見出し一覧を返す。
-    関数名の list は「一覧する」、incoming は「これから入ってくる」。
-
-    Args:
-        repo_dir (Path): リポジトリルート。
-        upstream_ref (str): 比較先。例: origin/main。
-
-    Returns:
-        list[str]: 新しい順のコミット件名。
-    """
-    # range_spec … 「今の HEAD より後、upstream まで」の範囲指定。
-    range_spec = f"HEAD..{upstream_ref}"
-
-    # このリポジトリは camera_program 専用なので、全コミットの件名を使う。
-    whole = run_git(
-        [
-            "log",
-            range_spec,
-            f"--max-count={UPDATE_MESSAGE_LIMIT}",
-            "--pretty=format:%s",
-        ],
-        repo_dir,
-    )
-    # splitlines … 文字列のメソッド。改行で行に分ける。
-    return [line.strip() for line in (whole.stdout or "").splitlines() if line.strip()]
+    # body … ファイルの本文。strip で前後の空白行を除く。
+    body = notice_path.read_text(encoding="utf-8").strip()
+    if not body:
+        return "アプリを最新の内容に更新しました。"
+    return body
 
 
 def count_incoming_commits(repo_dir: Path, upstream_ref: str) -> int:
@@ -212,11 +188,6 @@ def apply_github_update() -> int:
 
     print(f"[update] {incoming_count} 件の更新が見つかりました。取り込みます…")
 
-    # from_commit … pull 前の短いハッシュ。
-    from_commit = get_short_commit(repo_dir, "HEAD")
-    # messages … ポップアップ用の件名一覧（pull 前に取る）。
-    messages = list_incoming_messages(repo_dir, upstream_ref)
-
     # --ff-only … 早送りだけ許可。ローカル独自コミットで分岐しているときは失敗させる。
     # 勝手に merge して履歴を複雑にしないための安全策。
     pull_result = run_git(["pull", "--ff-only"], repo_dir)
@@ -227,14 +198,13 @@ def apply_github_update() -> int:
         print("[update] アプリは起動しますが、今回の更新は反映できていません。")
         return 0
 
-    # to_commit … pull 後の短いハッシュ。
-    to_commit = get_short_commit(repo_dir, "HEAD")
-    if not messages:
-        messages = ["リポジトリを最新に更新しました。"]
+    # notice_body … pull 後の UPDATE_NOTICE.txt（ユーザー向けの変更説明）。
+    # read_update_notes ではなく read_update_notice … リポジトリ内の案内文を読む自作関数。
+    notice_body = read_update_notice(project_dir)
 
-    # notes_path … 書いたメモの場所。
-    notes_path = save_update_notes(messages, from_commit, to_commit)
-    print(f"[update] 更新を反映しました: {from_commit} → {to_commit}")
+    # notes_path … 起動直後ポップアップ用に書いたメモの場所。
+    notes_path = save_update_notes(notice_body)
+    print("[update] 更新を反映しました。")
     print(f"[update] メモ: {notes_path}")
     return 0
 

@@ -86,17 +86,15 @@ CAPTURES_DIR_NAME = "captures"
 # 【慣習ではない】このアプリ用の受け渡しファイル名。
 UPDATE_NOTES_FILE_NAME = ".update_notes.json"
 
-# ポップアップに載せるコミット見出しの上限。多すぎると読めない。
-# 【慣習ではない】このアプリ用の表示上限。
-UPDATE_MESSAGE_LIMIT = 20
+# ユーザー向け更新説明のファイル名（リポジトリに置く）。
+# push するときに「何がどう変わったか」を日本語で書いておく。
+# 起動時ポップアップはコミット名ではなく、この文面を出す。
+# 【慣習ではない】このアプリ用の案内ファイル名。
+UPDATE_NOTICE_FILE_NAME = "UPDATE_NOTICE.txt"
 
 # このアプリ専用 GitHub リポジトリの URL（更新の origin に使う想定）。
 # 【慣習ではない】このプロジェクト用の公開先。
 GITHUB_REPO_URL = "https://github.com/e54ki/camera_program.git"
-
-# pull テスト用の印。値を変えて push し、別PCの更新取り込みを確認する。
-# 【慣習ではない】動作確認用。本番の機能には使わない。
-UPDATE_TEST_MARKER = "pull-test-20260326-1"
 
 # captures の下に作る、撮影モード別のフォルダ名。
 # single は「1枚ずつ（単射）」、burst は「連射」。

@@ -1782,7 +1782,8 @@ def show_pending_update_popup(parent: QWidget) -> None:
     # popup_text … ユーザーに見せる本文。
     # format_update_popup_text … メモ辞書を読みやすい文章にする自作関数。
     popup_text = format_update_popup_text(notes)
-    QMessageBox.information(parent, "アップデートしました", popup_text)
+    # タイトルは「更新内容」。履歴名やサービス名は出さない。
+    QMessageBox.information(parent, "更新内容", popup_text)
     # clear_update_notes … 同じ内容を次回起動で再表示しないようファイルを消す。
     clear_update_notes()
 
