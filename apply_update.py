@@ -239,10 +239,32 @@ def apply_github_update() -> int:
     return 0
 
 
+def configure_windows_console() -> None:
+    """
+    Windows の cmd 向けに、標準出力の文字コードを合わせる。
+    関数名の configure は「設定する」、console は「黒い窓＝コンソール」。
+
+    Note:
+        bat は CP932（日本語 Windows の定番）で動かす想定。
+        Python の print が UTF-8 のままだと、日本語が文字化けする。
+    """
+    if sys.platform != "win32":
+        return
+    try:
+        # reconfigure … テキスト入出力のメソッド。文字コードを差し替える。
+        # cp932 … 日本語 Windows の cmd がよく使う文字コード（Shift_JIS 系）。
+        sys.stdout.reconfigure(encoding="cp932", errors="replace")
+        sys.stderr.reconfigure(encoding="cp932", errors="replace")
+    except (AttributeError, OSError, ValueError):
+        # 古い Python や接続先によっては失敗するので、そのときは黙って続行する。
+        pass
+
+
 def main() -> None:
     """
     スクリプトの入口。更新処理を走らせて終了コードを返す。
     """
+    configure_windows_console()
     # exit_code … apply_github_update の戻り値。
     exit_code = apply_github_update()
     # sys.exit … プロセスをそのコードで終了する。
