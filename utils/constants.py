@@ -94,6 +94,9 @@ UPDATE_MESSAGE_LIMIT = 20
 # 【慣習ではない】このプロジェクト用の公開先。
 GITHUB_REPO_URL = "https://github.com/e54ki/camera_program.git"
 
+# pull テスト用の印。値を変えて push し、別PCの更新取り込みを確認する。
+# 【慣習ではない】動作確認用。本番の機能には使わない。
+UPDATE_TEST_MARKER = "pull-test-20260326-1"
 
 # captures の下に作る、撮影モード別のフォルダ名。
 # single は「1枚ずつ（単射）」、burst は「連射」。
