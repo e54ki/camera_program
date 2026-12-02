@@ -18,6 +18,8 @@ if not exist ".venv\Scripts\python.exe" (
 )
 
 set "PYTHON_EXE=.venv\Scripts\python.exe"
+set "PYTHONW_EXE=.venv\Scripts\pythonw.exe"
+if not exist "%PYTHONW_EXE%" set "PYTHONW_EXE=%PYTHON_EXE%"
 
 echo [bat] 更新を確認しています...
 "%PYTHON_EXE%" apply_update.py >> "%LOG%" 2>&1
@@ -33,16 +35,10 @@ if errorlevel 1 (
 )
 
 echo [bat] アプリを起動します...
-"%PYTHON_EXE%" main.py
-set "APP_EXIT=%ERRORLEVEL%"
-echo [bat] app exit %APP_EXIT%>> "%LOG%"
-
-if not "%APP_EXIT%"=="0" (
-  echo [bat] 終了コード %APP_EXIT%
-  echo [bat] ログ: %LOG%
-  goto :fail
-)
-
+echo [bat] launching app>> "%LOG%"
+rem start で切り離して起動し、この cmd はすぐ閉じる。
+rem pythonw ならアプリ用の黒い窓も出ない。
+start "" "%PYTHONW_EXE%" "%~dp0main.py"
 endlocal
 exit /b 0
 
