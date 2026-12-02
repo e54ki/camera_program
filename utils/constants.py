@@ -92,7 +92,7 @@ UPDATE_MESSAGE_LIMIT = 20
 
 # このアプリ専用 GitHub リポジトリの URL（更新の origin に使う想定）。
 # 【慣習ではない】このプロジェクト用の公開先。
-GITHUB_REPO_URL = "https://github.com/e54ki/fujips_camera_program.git"
+GITHUB_REPO_URL = "https://github.com/e54ki/camera_program.git"
 
 
 # captures の下に作る、撮影モード別のフォルダ名。
