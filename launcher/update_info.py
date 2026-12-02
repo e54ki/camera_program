@@ -1,8 +1,8 @@
 # =============================================================================
-# utils/update_info.py — アップデート結果メモの読み書き
+# launcher/update_info.py — アップデート結果メモの読み書き
 # =============================================================================
 # 【このファイルの役割】
-# bat → apply_update.py が取り込んだ更新の「ユーザー向け説明」を一時ファイルに残す。
+# bat → launcher.apply_update が取り込んだ更新の「ユーザー向け説明」を一時ファイルに残す。
 # main.py が起動直後にそれを読んでポップアップ表示し、読んだら消す。
 #
 # 【なぜこの作り方？】
@@ -10,7 +10,7 @@
 # プロセスが分かれるので、一時ファイルで「さっき更新したよ」を受け渡す。
 #
 # 【実行タイミング】
-# apply_update.py が書いて、main.py が読んで消す。
+# launcher.apply_update が書いて、main.py が読んで消す。
 # =============================================================================
 
 # --- 変数名の略語メモ ---
@@ -29,9 +29,22 @@ def get_project_dir() -> Path:
     関数名の get は「取得する」、project は「このアプリ」、dir は directory（フォルダ）。
 
     Returns:
-        Path: main.py や apply_update.py があるフォルダ。
+        Path: main.py や start_camera.bat があるフォルダ。
     """
+    # Path(__file__).resolve().parent … このファイルがある launcher/。
+    # .parent をもう一度 … camera_program（プロジェクト直下）。
     return Path(__file__).resolve().parent.parent
+
+
+def get_launcher_dir() -> Path:
+    """
+    launcher フォルダのパスを返す。
+    関数名の get は「取得する」、launcher は「起動用部品の置き場」。
+
+    Returns:
+        Path: UPDATE_NOTICE.txt など起動用ファイルがあるフォルダ。
+    """
+    return Path(__file__).resolve().parent
 
 
 def get_update_notes_path() -> Path:
@@ -40,7 +53,7 @@ def get_update_notes_path() -> Path:
     関数名の get は「取得する」、update notes は「更新内容のメモ」、path は「道筋」。
 
     Returns:
-        Path: 例: camera_program/.update_notes.json
+        Path: 例: camera_program/.update_notes.json（プロジェクト直下）。
     """
     return get_project_dir() / UPDATE_NOTES_FILE_NAME
 

@@ -86,10 +86,10 @@ CAPTURES_DIR_NAME = "captures"
 # 【慣習ではない】このアプリ用の受け渡しファイル名。
 UPDATE_NOTES_FILE_NAME = ".update_notes.json"
 
-# ユーザー向け更新説明のファイル名（リポジトリに置く）。
+# ユーザー向け更新説明のファイル名（launcher/ に置く）。
 # push するときに「何がどう変わったか」を日本語で書いておく。
 # 起動時ポップアップはコミット名ではなく、この文面を出す。
-# 【慣習ではない】このアプリ用の案内ファイル名。
+# 【慣習ではない】このアプリ用の案内ファイル名。実体は launcher/UPDATE_NOTICE.txt。
 UPDATE_NOTICE_FILE_NAME = "UPDATE_NOTICE.txt"
 
 # このアプリ専用 GitHub リポジトリの URL（更新の origin に使う想定）。

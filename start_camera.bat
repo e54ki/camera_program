@@ -27,8 +27,9 @@ set "AFTER_UPDATE=0"
 if /I "%~1"=="after_update" set "AFTER_UPDATE=1"
 
 echo [bat] 更新を確認しています...
-"%PYTHON_EXE%" apply_update.py >> "%LOG%" 2>&1
-rem UPDATE_RC … update return code。apply_update.py の終了コードをすぐ保存する。
+rem 本体は launcher/apply_update.py。-m でパッケージとして呼ぶ。
+"%PYTHON_EXE%" -m launcher.apply_update >> "%LOG%" 2>&1
+rem UPDATE_RC … update return code。更新スクリプトの終了コードをすぐ保存する。
 set "UPDATE_RC=%ERRORLEVEL%"
 
 rem 2 … 更新取り込み成功。古い bat の続きは読まず、新しい start_camera.bat でやり直す。

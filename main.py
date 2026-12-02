@@ -105,7 +105,7 @@ from utils.image_utils import (  # 画像表示用の変換・左右反転・縮
     set_label_pixmap_fitted,
 )
 from utils.models import UsbCameraInfo  # USBカメラ1台分の情報箱
-from utils.update_info import (  # bat 更新の結果メモを読んでポップアップにする
+from launcher.update_info import (  # bat 更新の結果メモを読んでポップアップにする
     clear_update_notes,
     format_update_popup_text,
     load_update_notes,
@@ -1775,8 +1775,8 @@ def show_pending_update_popup(parent: QWidget) -> None:
     Args:
         parent (QWidget): 親ウィンドウ。ダイアログの位置合わせに使う。
     """
-    # notes … apply_update.py が残した更新メモ。無ければ None。
-    # load_update_notes … utils/update_info.py の自作関数。
+    # notes … launcher.apply_update が残した更新メモ。無ければ None。
+    # load_update_notes … launcher/update_info.py の自作関数。
     notes = load_update_notes()
     if notes is None:
         return
