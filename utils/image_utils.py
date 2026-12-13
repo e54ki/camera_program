@@ -18,10 +18,9 @@ from PySide6.QtCore import QSize, Qt  # サイズ型と縦横比の定数
 from PySide6.QtGui import QImage, QPixmap  # 画面に出す画像・ピクセルマップを扱う
 from PySide6.QtWidgets import QLabel  # プレビューを貼るラベル型
 
-from utils.constants import (  # 仮画像サイズ・縦横比・上下トリムの下限
+from utils.constants import (  # 仮画像サイズと、保存画像の縦横比
     CAPTURE_ASPECT_HEIGHT,
     CAPTURE_ASPECT_WIDTH,
-    MIN_TRIMMED_HEIGHT_PX,
     PLACEHOLDER_HEIGHT,
     PLACEHOLDER_WIDTH,
 )
@@ -123,68 +122,6 @@ def crop_center_to_aspect(
 
     # ascontiguousarray … numpy の関数。メモリが飛び飛びなら連続した配列にコピーする。
     # 横を削った切り出しは飛び飛びになり、OpenCV の保存が失敗することがある。
-    return np.ascontiguousarray(cropped_frame)
-
-
-def crop_top_bottom(
-    bgr_frame: np.ndarray,
-    top_px: int,
-    bottom_px: int,
-) -> np.ndarray:
-    """
-    画像の上端と下端だけを指定ピクセル数だけ削る。左右は触らない。
-    関数名の crop は「切り出す」、top は「上」、bottom は「下」。
-
-    Args:
-        bgr_frame (np.ndarray): 切り出す元の BGR 画像。
-        top_px (int): 上から削る量（ピクセル）。px = pixel。0 以下なら上は削らない。
-        bottom_px (int): 下から削る量（ピクセル）。0 以下なら下は削らない。
-
-    Returns:
-        np.ndarray: 上下を削った BGR 画像。削る量 0 なら元の配列をそのまま返す。
-
-    Note:
-        上＋下が大きすぎて残りが MIN_TRIMMED_HEIGHT_PX を下回るときは、
-        残る高さをその下限に合わせて、上下の削る量を同じ割合で減らす。
-        16:9 用の定数は変えず、このあと縦横比は横長寄りになることがある。
-    """
-    # frame_height / frame_width … 元画像の縦・横ピクセル数。
-    frame_height, frame_width = bgr_frame.shape[:2]
-    if frame_height <= 0 or frame_width <= 0:
-        return bgr_frame
-
-    # safe_top_px / safe_bottom_px … 0 未満を 0 にした削る量。safe は「安全な範囲」。
-    # max / int … 組み込み関数。下限を 0 にし、整数にする。
-    safe_top_px = max(0, int(top_px))
-    safe_bottom_px = max(0, int(bottom_px))
-    if safe_top_px == 0 and safe_bottom_px == 0:
-        return bgr_frame
-
-    # requested_trim … 上下あわせて削りたい量。requested は「要求された」。
-    requested_trim = safe_top_px + safe_bottom_px
-    # max_trim … 下限の高さを残したときに削れる最大量。
-    max_trim = max(0, frame_height - MIN_TRIMMED_HEIGHT_PX)
-    if max_trim <= 0:
-        return bgr_frame
-
-    if requested_trim > max_trim:
-        # scale … 削りすぎ防止の縮小率。scale は「倍率」。
-        scale = max_trim / float(requested_trim)
-        # round … 組み込み関数。四捨五入して整数にする。
-        safe_top_px = int(round(safe_top_px * scale))
-        safe_bottom_px = int(round(safe_bottom_px * scale))
-        # 四捨五入のズレで下限を割らないよう、もう一度抑える。
-        if safe_top_px + safe_bottom_px > max_trim:
-            safe_bottom_px = max(0, max_trim - safe_top_px)
-
-    # end_y … 残す範囲の下端（この行は含まない）。Python のスライスは終端 exclusive。
-    end_y = frame_height - safe_bottom_px
-    if end_y <= safe_top_px:
-        return bgr_frame
-
-    # cropped_frame … 上下だけ削った画像。左右の列はそのまま。
-    cropped_frame = bgr_frame[safe_top_px:end_y, :]
-    # ascontiguousarray … 保存や OpenCV 用に、メモリを連続した配列へそろえる。
     return np.ascontiguousarray(cropped_frame)
 
 

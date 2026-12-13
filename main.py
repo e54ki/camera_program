@@ -59,7 +59,6 @@ from PySide6.QtWidgets import (  # ウィンドウやボタンなどのUI部品
     QPushButton,
     QRadioButton,
     QSizePolicy,
-    QSlider,
     QSpinBox,
     QStyle,
     QStyleOptionButton,
@@ -74,15 +73,12 @@ from utils.capture import (  # 保存先フォルダ・ファイル保存
     save_shot_image,
 )
 from utils.camera_list import list_usb_cameras  # USB実カメラ一覧を取る関数
-from utils.constants import (  # 連射 FPS、プレビュー間隔、16:9、モード別フォルダ名、仮カメラ、上下トリム
+from utils.constants import (  # 連射 FPS、プレビュー間隔、16:9、モード別フォルダ名、仮カメラ
     BURST_DIR_NAME,
     CAPTURE_ASPECT_HEIGHT,
     CAPTURE_ASPECT_WIDTH,
     DEFAULT_BURST_FPS,
-    DEFAULT_TRIM_BOTTOM_PX,
-    DEFAULT_TRIM_TOP_PX,
     MAX_BURST_FPS,
-    MAX_VERTICAL_TRIM_PX,
     MIN_BURST_FPS,
     GRAB_INTERVAL_MS,
     MOCK_CAMERA_INDEX_LEFT,
@@ -93,10 +89,9 @@ from utils.constants import (  # 連射 FPS、プレビュー間隔、16:9、モ
     SINGLE_DIR_NAME,
     USE_MOCK_CAMERAS,
 )
-from utils.image_utils import (  # 画像表示用の変換・左右反転・縮小・上下トリム
+from utils.image_utils import (  # 画像表示用の変換・左右反転・縮小
     bgr_to_qpixmap,
     crop_center_to_aspect,
-    crop_top_bottom,
     draw_guidelines,
     edge_margin_for_width,
     flip_horizontal,
@@ -421,13 +416,8 @@ class CameraPanel(QWidget):
         # 起動時は表示 ON。チェックボックスで切り替えられる。
         self.guidelines_visible = True
 
-        # trim_top_px / trim_bottom_px … 16:9 のあとに、上端・下端からさらに削る量（ピクセル）。
-        # trim は「切りそろえる」。左右は削らない。プレビューと保存の両方に使う。
-        self.trim_top_px = DEFAULT_TRIM_TOP_PX
-        self.trim_bottom_px = DEFAULT_TRIM_BOTTOM_PX
-
-        # last_bgr_frame … 16:9 まで揃えた直近フレーム（上下トリム前）。
-        # スライダー変更時に、同じコマをトリムし直して再描画するために保持する。
+        # last_bgr_frame … 16:9 まで揃えた直近フレーム。表示と保存の両方に使う。
+        # ガイドライン切替やウィンドウサイズ変更で、同じコマを描き直すために保持する。
         self.last_bgr_frame: np.ndarray | None = None
 
         # last_apply_mirror … 直近表示で左右反転したか。オーバーラップ結果（文字あり）は False。
@@ -496,7 +486,7 @@ class CameraPanel(QWidget):
 
         Note:
             仮カメラには TOP／BOTTOM や目盛りを焼き込んでいる。
-            反転すると文字と目盛りが鏡文字になり、トリム確認の邪魔になる。
+            反転すると文字と目盛りが鏡文字になり、位置確認の邪魔になる。
         """
         if not self.has_camera():
             return False
@@ -545,45 +535,6 @@ class CameraPanel(QWidget):
                 apply_mirror=self.last_apply_mirror,
                 force_preview=True,
             )
-
-    def set_vertical_trim(self, top_px: int, bottom_px: int) -> None:
-        """
-        上下トリム量を更新し、最新フレームがあればプレビューへすぐ反映する。
-        関数名の set は「設定する」、vertical は「縦方向」、trim は「切りそろえる」。
-
-        Args:
-            top_px (int): 上から削るピクセル数。px = pixel。
-            bottom_px (int): 下から削るピクセル数。
-        """
-        self.trim_top_px = max(0, int(top_px))
-        self.trim_bottom_px = max(0, int(bottom_px))
-        if self.last_bgr_frame is not None:
-            self.update_frame(
-                self.last_bgr_frame,
-                apply_mirror=self.last_apply_mirror,
-                force_preview=True,
-            )
-
-    def get_trimmed_frame(self) -> np.ndarray | None:
-        """
-        16:9 のあとに上下トリムをかけた、保存用の最新フレームを返す。
-        関数名の get は「取得する」、trimmed は「切りそろした」、frame は「1コマ」。
-
-        Returns:
-            np.ndarray | None: トリム後の BGR 画像。まだ1枚も無いときは None。
-
-        Note:
-            last_bgr_frame 自体はトリム前のまま残す。
-            スライダーを戻したときに、同じコマからやり直せるようにするため。
-        """
-        if self.last_bgr_frame is None:
-            return None
-        # crop_top_bottom … utils/image_utils.py の自作関数。上下だけ削る。
-        return crop_top_bottom(
-            self.last_bgr_frame,
-            self.trim_top_px,
-            self.trim_bottom_px,
-        )
 
     @Slot(object)
     @Slot(object)
@@ -662,7 +613,7 @@ class CameraPanel(QWidget):
 
         # 切替用に、ガイドラインなしの元画像と、反転したかを覚えておく。
         # 画面を間引いても、連射が読む最新フレームは毎回更新する。
-        # ここは上下トリム前。トリムは表示と get_trimmed_frame 側でかける。
+        # 連射と撮影が読む最新フレーム。16:9 済み。
         self.last_bgr_frame = typed_frame
         self.last_apply_mirror = effective_mirror
 
@@ -679,14 +630,6 @@ class CameraPanel(QWidget):
             return
         self._last_preview_at = now_sec
 
-        # trimmed_frame … 上・下を削った表示／保存と同じ切り出し結果。
-        # crop_top_bottom … 自作関数。左右は触らず上下だけ削る。
-        trimmed_frame = crop_top_bottom(
-            typed_frame,
-            self.trim_top_px,
-            self.trim_bottom_px,
-        )
-
         # host_size … プレビューを置ける領域。4K のまま線や色変換をすると画面が重くなる。
         host_size = self.preview_host.size()
         # fit_width … 縮小先の幅。まだレイアウト前で 0 のときは最小幅を使う。
@@ -696,9 +639,9 @@ class CameraPanel(QWidget):
             1,
             int(round(fit_width * CAPTURE_ASPECT_HEIGHT / CAPTURE_ASPECT_WIDTH)),
         )
-        # preview_source … 表示枠に収めた小さい画像。保存用のフルサイズは get_trimmed_frame 側。
+        # preview_source … 表示枠に収めた小さい画像。保存用のフルサイズは last_bgr_frame。
         preview_source = resize_bgr_to_fit(
-            trimmed_frame,
+            typed_frame,
             fit_width,
             fit_height,
             fast_preview=True,
@@ -710,8 +653,7 @@ class CameraPanel(QWidget):
         # display_frame … 実際に画面へ出す画像（ガイドライン有無で分岐）。
         if self.guidelines_visible:
             # source_width … 縮小前の幅。余白 45 ピクセルを、この幅との比で縮める。
-            # トリム後の幅を基準にする（左右は削っていないので typed_frame と同じ）。
-            source_width = int(trimmed_frame.shape[1])
+            source_width = int(typed_frame.shape[1])
             preview_width = int(preview_source.shape[1])
             display_frame = draw_guidelines(
                 preview_source,
@@ -982,46 +924,6 @@ class ShootWindow(QMainWindow):
         self.guideline_checkbox = QCheckBox("ガイドライン表示")
         self.guideline_checkbox.setChecked(True)
 
-        # trim_top_label … 「上トリム」の説明。trim は「切りそろえる」。
-        self.trim_top_label = QLabel("上トリム")
-        # trim_top_slider … 上から削る量をざっくり動かすスライダー。
-        self.trim_top_slider = QSlider(Qt.Orientation.Horizontal)
-        self.trim_top_slider.setRange(0, MAX_VERTICAL_TRIM_PX)
-        self.trim_top_slider.setValue(DEFAULT_TRIM_TOP_PX)
-        # setSingleStep(1) … 矢印キーで 1px ずつ動かす。
-        self.trim_top_slider.setSingleStep(1)
-        # setPageStep(10) … PageUp / PageDown やクリック空きで 10px 動かす。
-        self.trim_top_slider.setPageStep(10)
-        # 横幅を確保して、つまみが押しつぶされないようにする。
-        self.trim_top_slider.setMinimumWidth(120)
-        # trim_top_spin … 上トリムを 1px 単位で直接入れるスピンボックス。
-        # spin は「上下矢印付きの数字入力」。キーボードでもちょうど 1px を指定できる。
-        self.trim_top_spin = QSpinBox()
-        self.trim_top_spin.setRange(0, MAX_VERTICAL_TRIM_PX)
-        self.trim_top_spin.setSingleStep(1)
-        self.trim_top_spin.setValue(DEFAULT_TRIM_TOP_PX)
-        # setSuffix … 数字の右に付ける単位表示。
-        self.trim_top_spin.setSuffix(" px")
-        # 文字 1.4 倍でも数字が潰れないよう、幅を少し広めにする。
-        self.trim_top_spin.setFixedWidth(int(round(96 * BOTTOM_CONTROL_FONT_SCALE)))
-
-        # trim_bottom_label … 「下トリム」の説明。
-        self.trim_bottom_label = QLabel("下トリム")
-        # trim_bottom_slider … 下から削る量をざっくり動かすスライダー。
-        self.trim_bottom_slider = QSlider(Qt.Orientation.Horizontal)
-        self.trim_bottom_slider.setRange(0, MAX_VERTICAL_TRIM_PX)
-        self.trim_bottom_slider.setValue(DEFAULT_TRIM_BOTTOM_PX)
-        self.trim_bottom_slider.setSingleStep(1)
-        self.trim_bottom_slider.setPageStep(10)
-        self.trim_bottom_slider.setMinimumWidth(120)
-        # trim_bottom_spin … 下トリムを 1px 単位で直接入れるスピンボックス。
-        self.trim_bottom_spin = QSpinBox()
-        self.trim_bottom_spin.setRange(0, MAX_VERTICAL_TRIM_PX)
-        self.trim_bottom_spin.setSingleStep(1)
-        self.trim_bottom_spin.setValue(DEFAULT_TRIM_BOTTOM_PX)
-        self.trim_bottom_spin.setSuffix(" px")
-        self.trim_bottom_spin.setFixedWidth(int(round(96 * BOTTOM_CONTROL_FONT_SCALE)))
-
         # status_label … 撮影中／完了などの短い状態表示。
         self.status_label = QLabel(
             "1枚モード: 撮影ボタンで左右を1枚ずつ保存します。"
@@ -1031,12 +933,6 @@ class ShootWindow(QMainWindow):
         self.image_mode_radio.toggled.connect(self._on_mode_changed)
         self.shoot_button.clicked.connect(self.on_shoot_button_clicked)
         self.guideline_checkbox.toggled.connect(self.toggle_guidelines)
-        # valueChanged … 値が変わるたびに呼ばれるシグナル。
-        # スライダーとスピンを互いに同期し、どちらからでも 1px 単位で変えられるようにする。
-        self.trim_top_slider.valueChanged.connect(self._on_trim_top_slider_changed)
-        self.trim_top_spin.valueChanged.connect(self._on_trim_top_spin_changed)
-        self.trim_bottom_slider.valueChanged.connect(self._on_trim_bottom_slider_changed)
-        self.trim_bottom_spin.valueChanged.connect(self._on_trim_bottom_spin_changed)
         self.swap_button.clicked.connect(self.swap_cameras)
 
         # camera_row … 左プレビュー → 入れ替え → 右プレビュー。
@@ -1067,18 +963,6 @@ class ShootWindow(QMainWindow):
         mode_row.addWidget(self.fps_notice_label)
         mode_row.addStretch(1)
 
-        # trim_row … 上下トリムのスライダーを横に並べるレイアウト。
-        trim_row = QHBoxLayout()
-        trim_row.setSpacing(10)
-        trim_row.addStretch(1)
-        trim_row.addWidget(self.trim_top_label)
-        trim_row.addWidget(self.trim_top_slider)
-        trim_row.addWidget(self.trim_top_spin)
-        trim_row.addWidget(self.trim_bottom_label)
-        trim_row.addWidget(self.trim_bottom_slider)
-        trim_row.addWidget(self.trim_bottom_spin)
-        trim_row.addStretch(1)
-
         # button_row … 操作ボタンを横に並べるレイアウト。こちらも中央に置く。
         button_row = QHBoxLayout()
         button_row.setSpacing(10)
@@ -1088,13 +972,12 @@ class ShootWindow(QMainWindow):
         button_row.addStretch(1)
         # central_widget … QMainWindow の中央に置く土台ウィジェット。
         central_widget = QWidget()
-        # root_layout … 映像→モード→トリム→ボタン→状態の縦レイアウト。
+        # root_layout … 映像→モード→ボタン→状態の縦レイアウト。
         root_layout = QVBoxLayout(central_widget)
         root_layout.setContentsMargins(14, 14, 14, 14)
         root_layout.setSpacing(12)
         root_layout.addLayout(camera_row, stretch=1)
         root_layout.addLayout(mode_row)
-        root_layout.addLayout(trim_row)
         root_layout.addLayout(button_row)
         # 撮影ボタンの列と、その下のモード説明のあいだだけ広くする。
         # 行どうしの間隔は 12px。ここに上側 20px を足すので、見た目の空きはおよそ 32px。
@@ -1251,10 +1134,6 @@ class ShootWindow(QMainWindow):
             self.fps_label,
             self.fps_spin,
             self.fps_notice_label,
-            self.trim_top_label,
-            self.trim_top_spin,
-            self.trim_bottom_label,
-            self.trim_bottom_spin,
             self.shoot_button,
             self.guideline_checkbox,
             self.status_label,
@@ -1354,75 +1233,6 @@ class ShootWindow(QMainWindow):
         self.left_panel.set_guidelines_visible(checked)
         self.right_panel.set_guidelines_visible(checked)
 
-    def _apply_vertical_trim(self) -> None:
-        """
-        スピンボックスの上下トリム量を、左右パネルへ渡してプレビューへ反映する。
-        関数名の apply は「当てはめる」、vertical trim は「縦方向の切りそろえ」。
-
-        Note:
-            正確な値の本体はスピンボックス側とする（1px 単位の入力元）。
-            スライダーは同じ値へ同期済みの前提で呼ぶ。
-        """
-        # top_px / bottom_px … いま指定されている削る量（ピクセル）。
-        top_px = self.trim_top_spin.value()
-        bottom_px = self.trim_bottom_spin.value()
-        # set_vertical_trim … CameraPanel のメソッド。量を覚え、プレビューを描き直す。
-        self.left_panel.set_vertical_trim(top_px, bottom_px)
-        self.right_panel.set_vertical_trim(top_px, bottom_px)
-
-    @Slot(int)
-    def _on_trim_top_slider_changed(self, value: int) -> None:
-        """
-        上トリムのスライダーが動いたとき、スピンを同じ値にしてから反映する。
-
-        Args:
-            value (int): スライダーの新しい値（ピクセル）。
-        """
-        # blockSignals(True) … スピンの valueChanged が再帰で飛ばないように一時停止。
-        self.trim_top_spin.blockSignals(True)
-        self.trim_top_spin.setValue(value)
-        self.trim_top_spin.blockSignals(False)
-        self._apply_vertical_trim()
-
-    @Slot(int)
-    def _on_trim_top_spin_changed(self, value: int) -> None:
-        """
-        上トリムのスピンが 1px 単位で変わったとき、スライダーを合わせてから反映する。
-
-        Args:
-            value (int): スピンの新しい値（ピクセル）。
-        """
-        self.trim_top_slider.blockSignals(True)
-        self.trim_top_slider.setValue(value)
-        self.trim_top_slider.blockSignals(False)
-        self._apply_vertical_trim()
-
-    @Slot(int)
-    def _on_trim_bottom_slider_changed(self, value: int) -> None:
-        """
-        下トリムのスライダーが動いたとき、スピンを同じ値にしてから反映する。
-
-        Args:
-            value (int): スライダーの新しい値（ピクセル）。
-        """
-        self.trim_bottom_spin.blockSignals(True)
-        self.trim_bottom_spin.setValue(value)
-        self.trim_bottom_spin.blockSignals(False)
-        self._apply_vertical_trim()
-
-    @Slot(int)
-    def _on_trim_bottom_spin_changed(self, value: int) -> None:
-        """
-        下トリムのスピンが 1px 単位で変わったとき、スライダーを合わせてから反映する。
-
-        Args:
-            value (int): スピンの新しい値（ピクセル）。
-        """
-        self.trim_bottom_slider.blockSignals(True)
-        self.trim_bottom_slider.setValue(value)
-        self.trim_bottom_slider.blockSignals(False)
-        self._apply_vertical_trim()
-
     @Slot()
     def on_shoot_button_clicked(self) -> None:
         """
@@ -1446,20 +1256,10 @@ class ShootWindow(QMainWindow):
             ライブ中の左右フレームを先にコピーしてから保存する。
             保存画像はプレビューと同じく左右反転したものを書き出す。
         """
-        # left_source / right_source … 16:9 済み・上下トリム前の最新フレーム。
-        # プレビュー表示は show_still_frame → update_frame がトリムを1回かける。
+        # left_source / right_source … 16:9 済みの最新フレーム。表示と保存で同じ中身。
         left_source = self.left_panel.last_bgr_frame
         right_source = self.right_panel.last_bgr_frame
-        # left_live / right_live … 上下トリム済み（プレビューと同じ切り出し）。保存用。
-        # get_trimmed_frame … CameraPanel のメソッド。
-        left_live = self.left_panel.get_trimmed_frame()
-        right_live = self.right_panel.get_trimmed_frame()
-        if (
-            left_source is None
-            or right_source is None
-            or left_live is None
-            or right_live is None
-        ):
+        if left_source is None or right_source is None:
             QMessageBox.warning(
                 self,
                 "撮影失敗",
@@ -1467,14 +1267,13 @@ class ShootWindow(QMainWindow):
             )
             return
 
-        # left_frame / right_frame … その瞬間の左右画像の複製（トリム済み）。
+        # left_frame / right_frame … その瞬間の左右画像の複製。
         # ライブが次のフレームで上書きしても、保存する中身は変わらない。
-        left_frame = left_live.copy()
-        right_frame = right_live.copy()
-        # left_preview / right_preview … 表示用のトリム前コピー。
-        # update_frame 側でもう一度トリムするので、ここでは削らない。
-        left_preview = left_source.copy()
-        right_preview = right_source.copy()
+        left_frame = left_source.copy()
+        right_frame = right_source.copy()
+        # left_preview / right_preview … 撮影中に画面へ出すコピー。保存と同じ 16:9。
+        left_preview = left_frame
+        right_preview = right_frame
 
         self._stop_live("撮影中")
         self.shoot_button.setEnabled(False)
@@ -1588,9 +1387,13 @@ class ShootWindow(QMainWindow):
         if self.burst_session is None:
             return
 
-        # left_frame / right_frame … 上下トリム済みの最新フレーム（プレビューと同じ切り出し）。
-        left_frame = self.left_panel.get_trimmed_frame()
-        right_frame = self.right_panel.get_trimmed_frame()
+        # left_frame / right_frame … 16:9 済みの最新フレーム（プレビューと同じ切り出し）。
+        left_frame = self.left_panel.last_bgr_frame
+        right_frame = self.right_panel.last_bgr_frame
+        if left_frame is not None:
+            left_frame = left_frame.copy()
+        if right_frame is not None:
+            right_frame = right_frame.copy()
 
         # どちらかがまだ届いていなければ、この刻みはスキップ（枚数を無理に増やさない）。
         if left_frame is None or right_frame is None:

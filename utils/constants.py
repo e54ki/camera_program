@@ -104,19 +104,6 @@ GITHUB_REPO_URL = "https://github.com/e54ki/camera_program.git"
 SINGLE_DIR_NAME = "single"
 BURST_DIR_NAME = "burst"
 
-# 上下トリム（＝上端・下端から削る量）の初期値と上限（ピクセル）。
-# 16:9 に揃えたあとの画像に対して、さらに上下だけ削る。左右は触らない。
-# スライダーの最大は MAX。実際の画像より大きく指定された分は切り出し時に抑える。
-# 【慣習ではない】このアプリ用の上下トリム範囲。
-DEFAULT_TRIM_TOP_PX = 0
-DEFAULT_TRIM_BOTTOM_PX = 0
-MAX_VERTICAL_TRIM_PX = 400
-
-# 上下トリム後に必ず残す最小の高さ（ピクセル）。
-# 上＋下で画像がほぼ消えないようにするための下限。
-# 【慣習ではない】このアプリ用の安全下限。
-MIN_TRIMMED_HEIGHT_PX = 64
-
 # 実カメラが無いとき、仮の左右カメラで画面を動かすスイッチ。
 # True なら検出を飛ばし、色つきの動く絵をライブ映像の代わりに出す。
 # 撮影・連射もこの絵を JPEG として保存する。

@@ -25,7 +25,6 @@ from utils.camera_worker import CameraWorker
 from utils.capture import get_captures_dir, make_session_dir, save_shot_image
 from utils.image_utils import (
     bgr_to_qpixmap,
-    crop_top_bottom,
     draw_guidelines,
     flip_horizontal,
     make_placeholder_bgr,
@@ -42,7 +41,6 @@ __all__ = [
     "save_shot_image",
     "make_placeholder_bgr",
     "bgr_to_qpixmap",
-    "crop_top_bottom",
     "draw_guidelines",
     "flip_horizontal",
 ]

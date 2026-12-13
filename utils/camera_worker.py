@@ -135,8 +135,8 @@ class CameraWorker(QThread):
             np.ndarray: FHD（1920×1080）の BGR 画像。左右で色を変える。
 
         Note:
-            上下トリムの確認用に、横しま・上端／下端の目印・目盛りを入れる。
-            単色だと、削れても変化が分からないため。
+            上下が分かるよう、横しま・上端／下端の目印・目盛りを入れる。
+            単色だと、向きや位置の変化が分からないため。
         """
         # frame_height / frame_width … 仮映像の縦・横。実機確認用なので FHD で十分。
         frame_height = CAPTURE_FALLBACK_HEIGHT
@@ -212,7 +212,7 @@ class CameraWorker(QThread):
         for y in range(0, frame_height, tick_step):
             # line … OpenCV の関数。細い横線を左端に引く。
             cv2.line(mock_frame, (0, y), (70, y), (255, 255, 255), 2)
-            # 何ピクセル目かを数字で書く。トリム量の目安になる。
+            # 何ピクセル目かを数字で書く。上下の位置の目安になる。
             cv2.putText(
                 mock_frame,
                 str(y),
